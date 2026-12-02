@@ -1289,3 +1289,12 @@ th.cat::before,td.cat::before{content:"";display:inline-block;width:8px;height:8
 #plc-detail .hmi-pair{margin-top:10px}
 #plc-detail .hmi-pair img{height:100px}
 }
+/* 비전형 8쪽: 왼쪽 열을 오른쪽 열 높이에 맞춰 빈칸 없이 채움 */
+@media print,screen and (min-width:1000px){
+#opencv-inspect .s26-two.model{align-items:stretch!important}
+#opencv-inspect .s26-two.model>div:first-child{display:flex;flex-direction:column}
+#opencv-inspect .s26-cards section{padding:15px 16px 16px}
+#opencv-inspect .s26-table thead th,#opencv-inspect .s26-table tbody th,#opencv-inspect .s26-table td{padding-top:12px;padding-bottom:12px}
+#opencv-inspect .s26-two.model .s26-table,#opencv-inspect .s26-two.model .s26-take{margin-top:auto}
+#opencv-inspect .s26-take{padding-top:13px;padding-bottom:13px}
+}

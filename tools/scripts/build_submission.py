@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reduce the 19-slide master (docs/index.html) to a 9-slide submission deck, in place.
+"""Reduce the 19-slide master to a submission deck (control: 13 slides, vision: 12 slides).
 
   build_submission.py control   robot arm: overview / pose (ROS2, FK, IK) / position; then mobile robot, PLC
   build_submission.py vision    robot arm: overview / position / inspection + model; then walking aid, knock research
@@ -11,9 +11,10 @@ import sys
 VARIANT = sys.argv[1] if len(sys.argv) > 1 else 'control'
 assert VARIANT in ('control', 'vision'), VARIANT
 from pathlib import Path
+from control_design import apply as apply_control_design
 P = Path(__file__).resolve().parents[2] / 'docs' / 'index.html'
 SRC = Path(__file__).resolve().parents[2] / 'tools' / 'source' / 'master.html'
-t = SRC.read_text()
+t = SRC.read_text(encoding='utf-8')
 arts = re.findall(r'<article.*?</article>', t, flags=re.S)
 assert len(arts) == 19, len(arts)
 head, tail = t[:t.index('<section class="page-shell"')], t[t.rindex('</section></main>'):]
@@ -28,8 +29,8 @@ def body_of(key):
 
 # --- cover: short introduction only, skills in even rows
 rep('profile', '<p class="hero-line">설계부터 구현, 디버깅까지<br/>어느 단계도 가볍게 넘기지 않습니다</p>',
-    '<p class="hero-line">펌웨어부터 로봇팔 제어까지<br/>어느 단계도 가볍게 넘기지 않습니다</p>' if VARIANT == 'control' else
-    '<p class="hero-line">데이터 준비부터 모델 실행까지<br/>어느 단계도 가볍게 넘기지 않습니다</p>')
+    '<p class="hero-line">펌웨어부터 로봇 제어까지<br/>어느 단계도 가볍게 넘기지 않겠습니다</p>' if VARIANT == 'control' else
+    '<p class="hero-line">데이터 준비부터 모델 실행까지<br/>어느 단계도 가볍게 넘기지 않겠습니다</p>')
 # education: status badge first, then the dates
 for _old, _st, _dt in [('<time>2026.04 – 2026.11 수료</time>', '수료', '2026.04 – 2026.11'),
                        ('<time>2026.02 졸업</time>', '졸업', '2019.03 – 2026.02'),
@@ -39,8 +40,8 @@ for _old, _st, _dt in [('<time>2026.04 – 2026.11 수료</time>', '수료', '20
 _c = re.search(r'<div class="contact-links">.*?</div>', A['profile'], flags=re.S).group(0)
 A['profile'] = A['profile'].replace(_c, '<p class="site-line"><a href="https://sditr0414.github.io/">포트폴리오 사이트<svg class="site-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 L12 4 M6 4 H12 V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>')
 assert 'naver.com' not in A['profile']
-rep('profile', '<p class="intro-label">로봇 제어 · 비전 · 임베디드 신입</p>',
-    '<p class="intro-label">로봇 제어 · 임베디드 신입</p>' if VARIANT == 'control' else '<p class="intro-label">로봇 비전 · 제어 신입</p>')
+# no job-title line above the name: the same cover works for every position
+rep('profile', '<p class="intro-label">로봇 제어 · 비전 · 임베디드 신입</p>', '')
 rep('profile', '<p>C · C++<br/>STM32 · FreeRTOS · PLC</p>', '<p>C · C++ · STM32<br/>FreeRTOS · PLC</p>')
 rep('profile', '<p>Python · ROS2<br/>OpenCV · YOLO · TFLite</p>', '<p>Python · ROS2 · OpenCV<br/>YOLO · TFLite</p>')
 
@@ -58,7 +59,7 @@ A['opencv-inspect'] = A['opencv-inspect'].replace(body_of('opencv-inspect'),
     '<div class="slide-body"><div class="s26-two model"><div><p class="s26-dhead">부품 검사</p>' + cards + table + take
     + '</div><div><p class="s26-dhead">오안착 검출 사례</p>' + logfig
     + '<dl class="s26-mini"><div><dt>판정</dt><dd>이탈 7.8mm &gt; 허용 5mm</dd></div><div><dt>처리</dt><dd>안착 불합격 · 작업 중단</dd></div>'
-      '<div><dt>기록</dt><dd>판정 영상·오류 기록 저장</dd></div></dl></div></div></div>')
+      '<div><dt>기록</dt><dd>영상·오류 기록 저장</dd></div></dl></div></div></div>')
 rep('opencv-inspect', '<p class="deck">티칭 GUI에서 기준 설정·스텝 편집과 측정·검사 결과를 함께 관리합니다</p>',
     '<p class="deck">OpenCV만으로 생긴 구분 오류를 없애려고 종류와 안착 검사를 나누고, 제자리를 벗어난 부품은 작업을 멈추게 했습니다</p>')
 if VARIANT == 'control':
@@ -265,6 +266,9 @@ for k in keep:
     if k in ('opencv-pose', 'robot-system', 'plc-detail', 'vision-detail', 'thesis-results'):
         A[k] = A[k].replace('<div class="sg ', '<div class="sg fill ', 1)
 
+# control-design slides, final slide order, noun endings and unified terms (control_design.py)
+keep = apply_control_design(VARIANT, A)
+
 n = len(keep); out = []; fig = 0
 def renum(m):
     global fig
@@ -288,8 +292,8 @@ suffix = '' if VARIANT == 'control' else '-vision'
 for old_name, base in [('정승호_포트폴리오_슬라이드.pdf', 'slides'), ('정승호_포트폴리오_A4_2슬라이드.pdf', 'handout')]:
     assert html.count(old_name) == 1
     html = html.replace(old_name, old_name.replace('포트폴리오_', f'제출용_포트폴리오_{tag}_'))
-    html, c = re.subn(rf'assets/pdf/{base}\.pdf\?v=[\w-]+', f'assets/pdf/{base}{suffix}.pdf?v=20261112', html); assert c == 1, base
-html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261112', html); assert c == 1
+    html, c = re.subn(rf'assets/pdf/{base}\.pdf\?v=[\w-]+', f'assets/pdf/{base}{suffix}.pdf?v=20261202', html); assert c == 1, base
+html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261202', html); assert c == 1
 html = html.replace('<title>정승호 | 포트폴리오</title>', f'<title>정승호 | 제출용 포트폴리오 · {tag}</title>')
-P.write_text(html)
+P.write_text(html, encoding='utf-8', newline=chr(10))
 print('slides', n, 'figures', fig)

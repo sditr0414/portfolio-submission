@@ -47,6 +47,7 @@ def pdf_font_css(text:str)->str:
     """Chromium writes CFF (OpenType) fonts such as Noto Sans CJK as Type3 glyphs, which can corrupt
     glyphs on some pages. Convert the used glyphs of the installed Noto Sans CJK KR faces to TrueType
     outlines (same design and metrics) so the PDF embeds real fonts. Nothing is written to the repo."""
+    if not Path('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc').exists():return windows_font_css(text)
     import base64,io
     from fontTools.ttLib import TTCollection,newTable
     from fontTools import subset
@@ -74,6 +75,26 @@ def pdf_font_css(text:str)->str:
     css.append(':root{--font:"PdfNotoKR","Noto Sans CJK KR",sans-serif!important}')
     return ''.join(css)
 
+def windows_font_css(text:str)->str:
+    """Windows: the installed Noto Sans KR is a variable TrueType font, which Chromium writes as Type3.
+    Cut static 400/500/700/900 instances of the used glyphs so the PDF embeds real fonts, as on Linux."""
+    import base64,io,os
+    from fontTools.ttLib import TTFont
+    from fontTools import subset
+    from fontTools.varLib import instancer
+    src=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'/'NotoSansKR-VF.ttf'
+    if not src.exists():return ''
+    chars=set(text)|set(map(chr,range(32,127)))|set('·×→←↗°²–—')
+    css=[]
+    for weight in (400,500,700,900):
+        font=instancer.instantiateVariableFont(TTFont(src),{'wght':weight})
+        opts=subset.Options();opts.layout_features=['*'];opts.name_IDs=['*'];opts.notdef_outline=True
+        sub=subset.Subsetter(opts);sub.populate(text=''.join(sorted(chars)));sub.subset(font)
+        buf=io.BytesIO();font.save(buf)
+        css.append('@font-face{font-family:"PdfNotoKR";font-weight:%d;src:url(data:font/ttf;base64,%s) format("truetype")}'%(weight,base64.b64encode(buf.getvalue()).decode()))
+    css.append(':root{--font:"PdfNotoKR","Noto Sans KR",sans-serif!important}')
+    return ''.join(css)
+
 def geometry_script(selector):
     return '''() => [...document.querySelectorAll(SELECTOR)].map(s=>{
       const r=s.getBoundingClientRect(),f=s.querySelector('.slide-footer').getBoundingClientRect();
@@ -96,7 +117,8 @@ def main():
         page=browser.new_page(viewport={'width':1440,'height':1000},device_scale_factor=1,reduced_motion='reduce')
         page.set_content(html,wait_until='load');page.evaluate('document.fonts.ready')
         app_js=(ROOT/'docs'/'assets'/'js'/'app.js').read_text(encoding='utf-8')
-        page.add_style_tag(content=pdf_font_css(page.evaluate('document.documentElement.textContent')+app_js))
+        font_css=pdf_font_css(page.evaluate('document.documentElement.textContent')+app_js)
+        if font_css:page.add_style_tag(content=font_css)
         page.evaluate('document.fonts.ready')
         page.evaluate('Promise.all([...document.images].map(i=>i.decode()))')
         items=page.evaluate("()=>Portfolio.slides.map(s=>({id:s.id,project:s.dataset.project,title:s.querySelector('h2')?.textContent||'정승호 소개'}))")

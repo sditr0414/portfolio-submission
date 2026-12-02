@@ -1272,3 +1272,20 @@ th.cat::before,td.cat::before{content:"";display:inline-block;width:8px;height:8
 .pv-traj .issue-table .why{font-size:14px;color:#5b6b7c}
 .pv-traj .issue-table thead th{font-size:14px}
 .pv-traj .issue-table tbody th,.pv-traj .issue-table td{padding:8px 10px}
+
+/* 제어 설계 쪽: 부제 아래 빈칸 없이 본문 높이를 채움 */
+@media print,screen and (min-width:1000px){
+.slide.pv-slide .slide-body{display:flex;flex-direction:column;justify-content:flex-start}
+.slide.pv-slide .pv-split{flex:1 1 auto;align-items:stretch!important;min-height:0;margin-bottom:12px}
+.slide.pv-slide .pv-split>figure{display:flex;flex-direction:column;margin:0}
+.slide.pv-slide .pv-split>figure>.pv-board{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+.slide.pv-slide .pv-split>.text-stack{display:flex;flex-direction:column}
+.slide.pv-slide .pv-split>.text-stack>section{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
+.slide.pv-slide .pv-split>div:has(>table){display:flex;flex-direction:column;justify-content:center}
+/* 화면 캡처를 키움 */
+.gui-shots img{height:244px!important}
+.slide .gui-page{gap:10px}
+#plc-detail .sequence-figure img{height:204px}
+#plc-detail .hmi-pair{margin-top:10px}
+#plc-detail .hmi-pair img{height:100px}
+}

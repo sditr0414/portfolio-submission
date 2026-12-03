@@ -1250,10 +1250,12 @@ th.cat::before,td.cat::before{content:"";display:inline-block;width:8px;height:8
 .slide .s26-table tbody tr:last-child>*{border-bottom:1px solid #9fb2c4}
 .slide dl.process-list{border-left:1px solid #c5d2de;border-right:1px solid #c5d2de;border-bottom:1px solid #9fb2c4}
 .slide .issue-table{border-bottom:1px solid #9fb2c4}
-.variant-switch{white-space:nowrap;display:inline-flex;align-items:center;min-height:42px;padding:9px 14px;border:1px solid #c5d2de;border-radius:3px;color:var(--deep);font-size:14px;font-weight:600;text-decoration:none;background:#fff}
-@media (hover:hover){.variant-switch:hover{background:#eef3f8}}
-.variant-switch span{margin-left:.3em}
-@media screen and (max-width:600px){.variant-switch{min-height:40px;padding:7px 7px;font-size:12px}.variant-switch span{display:none}}
+.variant-tabs{display:inline-flex;border:1px solid #c5d2de;border-radius:3px;overflow:hidden;background:#fff}
+.variant-switch{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;color:var(--deep);font-size:14px;font-weight:600;text-decoration:none;background:#fff}
+.variant-switch+.variant-switch{border-left:1px solid #c5d2de}
+.variant-switch[aria-current="page"]{background:var(--deep);color:#fff}
+@media (hover:hover){.variant-switch:not([aria-current]):hover{background:#eef3f8}}
+@media screen and (max-width:600px){.variant-switch{min-height:38px;padding:7px 7px;font-size:12px}.variant-switch span{display:none}}
 @media screen and (max-width:430px){.site-header .brand span{display:none}}
 /* control-design slides (tools/scripts/control_design.py) */
 @media print,screen and (min-width:1000px){

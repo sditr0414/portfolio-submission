@@ -293,7 +293,7 @@ for old_name, base in [('정승호_포트폴리오_슬라이드.pdf', 'slides'),
     assert html.count(old_name) == 1
     html = html.replace(old_name, old_name.replace('포트폴리오_', f'제출용_포트폴리오_{tag}_'))
     html, c = re.subn(rf'assets/pdf/{base}\.pdf\?v=[\w-]+', f'assets/pdf/{base}{suffix}.pdf?v=20261202', html); assert c == 1, base
-html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261202', html); assert c == 1
+html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261207', html); assert c == 1
 html = html.replace('<title>정승호 | 포트폴리오</title>', f'<title>정승호 | 제출용 포트폴리오 · {tag}</title><meta content="noindex, nofollow" name="robots"/>')  # 검색 제외
 P.write_text(html, encoding='utf-8', newline=chr(10))
 print('slides', n, 'figures', fig)

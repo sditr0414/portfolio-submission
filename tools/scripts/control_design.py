@@ -273,20 +273,28 @@ def unify(a):
 NEW = {"pv-pose": S_POSE, "pv-arch": S_ARCH, "pv-fw": S_FW, "pv-traj": S_TRAJ, "pv-sim": S_SIM, "pv-walk": S_WALK, "pv-knock": S_KNOCK}
 CONTROL = ["profile", "resume", "opencv", "pv-arch", "opencv-locate", "pv-pose", "pv-sim", "opencv-inspect", "robot", "pv-fw", "pv-traj", "plc", "plc-detail"]
 VISION = ["profile", "resume", "opencv", "pv-arch", "opencv-locate", "pv-pose", "opencv-model", "opencv-inspect", "vision", "pv-walk", "thesis", "pv-knock"]
+# 합본(피지컬 AI): 두 구성의 로봇팔 쪽을 모두 싣고 겹치는 쪽은 한 번만. 01 로봇팔, 02 운반 로봇, 03 보행 보조, 04 PLC (노크 연구 제외)
+PHYSICAL = ["profile", "resume", "opencv", "pv-arch", "opencv-locate", "pv-pose", "opencv-model", "opencv-inspect", "pv-sim", "opencv-gui",
+            "robot", "pv-fw", "pv-traj", "vision", "pv-walk", "plc", "plc-detail"]
+PHYSICAL_NO = {"pv-walk": ("02", "03")}
 
 def apply(variant, A):
     """Return the slide order for this variant; A is updated in place."""
-    order = CONTROL if variant == "control" else VISION
+    order = {"control": CONTROL, "vision": VISION, "physical": PHYSICAL}[variant]
     done = {}
     fixed = 0
     for k in order:
         a = NEW[k] if k in NEW else A[k]
-        if variant == "control":
+        if variant != "vision":
             for old, new in FIX_CONTROL:
                 if old in a: a = a.replace(old, new); fixed += 1
+        if variant == "physical" and k in PHYSICAL_NO:
+            o, n = PHYSICAL_NO[k]
+            assert a.count('class="project-number">%s</b>' % o) == 1, k
+            a = a.replace('aria-label="프로젝트 %s" class="project-number">%s</b>' % (o, o), 'aria-label="프로젝트 %s" class="project-number">%s</b>' % (n, n))
         if k != "profile": a = nounify(a)
         done[k] = unify(a)
-    assert variant != "control" or fixed == len(FIX_CONTROL), fixed
+    assert variant == "vision" or fixed == len(FIX_CONTROL), fixed
     proj = [re.search(r'data-project="([^"]+)"', done[k]).group(1) for k in order]
     seen = {}
     for k, pj in zip(order, proj):

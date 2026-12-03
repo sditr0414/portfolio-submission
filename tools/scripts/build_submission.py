@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Reduce the 19-slide master to a submission deck (control: 13 slides, vision: 12 slides).
+"""Reduce the 19-slide master to a submission deck (control: 13 slides, vision: 12 slides, physical: 17 slides).
 
   build_submission.py control   robot arm: overview / pose (ROS2, FK, IK) / position; then mobile robot, PLC
   build_submission.py vision    robot arm: overview / position / inspection + model; then walking aid, knock research
+  build_submission.py physical  both decks merged for physical-AI positions: every slide of the two, shared ones once
 
 Run on a copy of the master deck.
 """
 import re
 import sys
 VARIANT = sys.argv[1] if len(sys.argv) > 1 else 'control'
-assert VARIANT in ('control', 'vision'), VARIANT
+assert VARIANT in ('control', 'vision', 'physical'), VARIANT
 from pathlib import Path
 from control_design import apply as apply_control_design
 P = Path(__file__).resolve().parents[2] / 'docs' / 'index.html'
@@ -30,6 +31,7 @@ def body_of(key):
 # --- cover: short introduction only, skills in even rows
 rep('profile', '<p class="hero-line">설계부터 구현, 디버깅까지<br/>어느 단계도 가볍게 넘기지 않습니다</p>',
     '<p class="hero-line">펌웨어부터 로봇 제어까지<br/>어느 단계도 가볍게 넘기지 않겠습니다</p>' if VARIANT == 'control' else
+    '<p class="hero-line">데이터 학습부터 로봇 제어까지<br/>어느 단계도 가볍게 넘기지 않겠습니다</p>' if VARIANT == 'physical' else
     '<p class="hero-line">데이터 준비부터 모델 실행까지<br/>어느 단계도 가볍게 넘기지 않겠습니다</p>')
 # education: status badge first, then the dates
 for _old, _st, _dt in [('<time>2026.04 – 2026.11 수료</time>', '수료', '2026.04 – 2026.11'),
@@ -62,12 +64,14 @@ A['opencv-inspect'] = A['opencv-inspect'].replace(body_of('opencv-inspect'),
       '<div><dt>기록</dt><dd>영상·오류 기록 저장</dd></div></dl></div></div></div>')
 rep('opencv-inspect', '<p class="deck">티칭 GUI에서 기준 설정·스텝 편집과 측정·검사 결과를 함께 관리합니다</p>',
     '<p class="deck">OpenCV만으로 생긴 구분 오류를 없애려고 종류와 안착 검사를 나누고, 제자리를 벗어난 부품은 작업을 멈추게 했습니다</p>')
-if VARIANT == 'control':
-    # control deck: operator screens instead of the inspection page
-    A['opencv-inspect'] = re.sub(r'(<h2 id="opencv-inspect-title">).*?(</h2>)', r'\1티칭 GUI와 Windows 관제 화면\2', A['opencv-inspect'], flags=re.S)
-    A['opencv-inspect'] = re.sub(r'<p class="deck">.*?</p>', '<p class="deck">동작을 가르치는 화면과 작업을 요청하는 화면을 만들고, 통신이 끊기면 팔이 멈추게 했습니다</p>', A['opencv-inspect'], count=1, flags=re.S)
+if VARIANT != 'vision':
+    # control deck: operator screens instead of the inspection page; merged deck: both, as two slides
+    G = 'opencv-inspect' if VARIANT == 'control' else 'opencv-gui'
+    A[G] = A['opencv-inspect'].replace('opencv-inspect', G)
+    A[G] = re.sub(r'(<h2 id="' + G + r'-title">).*?(</h2>)', r'\1티칭 GUI와 Windows 관제 화면\2', A[G], flags=re.S)
+    A[G] = re.sub(r'<p class="deck">.*?</p>', '<p class="deck">동작을 가르치는 화면과 작업을 요청하는 화면을 만들고, 통신이 끊기면 팔이 멈추게 했습니다</p>', A[G], count=1, flags=re.S)
     _gui_img = re.search(r'<img[^>]*opencv-gui-poster[^>]*/>', guifig).group(0)
-    A['opencv-inspect'] = A['opencv-inspect'].replace(body_of('opencv-inspect'),
+    A[G] = A[G].replace(body_of(G),
         '<div class="slide-body"><div class="gui-page"><div class="gui-shots">'
         '<figure class="figure-board">' + _gui_img + '<figcaption><b class="fig-no">그림 4. </b>티칭 GUI · 스텝 편집·카메라 측정·검사</figcaption></figure>'
         '<figure class="figure-board"><img alt="Windows WPF 작업 관제 화면: 전체 명령, 연결·운전 상태, 최근 명령" decoding="async" loading="lazy" '
@@ -89,7 +93,7 @@ rep('opencv-model', '<p>평균 IoU가 비슷한 혼합·순차 중 편차 0.60�
     '<p>실물·가상을 섞은 학습과 차례로 한 학습을 비교, 편차 0.60으로 가장 안정적</p>')
 rep('opencv-model', '<p class="s26-note">실물 31장·169개 · 신뢰도 50% · 처리 시간은 Pi5 중앙값</p>',
     '<p class="s26-note">학습에 넣지 않은 실물 31장·169개로 비교 · 신뢰도 50% · 처리 시간은 Pi5 중앙값</p>')
-if VARIANT == 'vision':
+if VARIANT != 'control':
     rep('opencv', '학습 데이터·모델 비교와 실행 기준 검증', '실물·Isaac Sim 가상 데이터로 학습, 모델 비교와 실행 기준 검증')
 rep('opencv-pose', '지그의 이동·회전만큼 집게 목표와 관절값을 다시 계산합니다</p>', '지그의 이동·회전만큼 집게 목표와 관절값을 다시 계산했습니다</p>')
 # real photos of the jig-compensation demo above the diagram
@@ -101,7 +105,8 @@ rep('opencv-pose', '<div class="s29-board s29-pose">',
     '</div><div class="s29-board s29-pose">')
 rep('opencv-pose', '</b>지그가 움직인 만큼 집게 작업점을 옮기고, 높이와 벌림은 유지</figcaption>',
     '</b>지그를 옮기고 돌려도 저장한 동작으로 부품을 올려놓는 시연(위)과 목표 보정 방식(아래)</figcaption>')
-ARM = ['opencv', 'opencv-pose', 'opencv-locate', 'opencv-inspect'] if VARIANT == 'control' else ['opencv', 'opencv-locate', 'opencv-model', 'opencv-inspect']
+ARM = (['opencv', 'opencv-pose', 'opencv-locate', 'opencv-inspect'] if VARIANT == 'control' else ['opencv', 'opencv-locate', 'opencv-model', 'opencv-inspect'] if VARIANT == 'vision'
+       else ['opencv', 'opencv-pose', 'opencv-locate', 'opencv-model', 'opencv-inspect', 'opencv-gui'])
 for k in ARM + ['plc', 'plc-detail', 'vision', 'vision-detail', 'thesis', 'thesis-results']:
     A[k] = re.sub(r'<nav aria-label="[^"]*" class="stage-nav">.*?</nav>', '', A[k], flags=re.S)
 for n, k in enumerate(ARM, 1):
@@ -149,7 +154,7 @@ rep('vision-detail', 'data-caption="빨간색: 보행 경로 · 주황색: 차�
 rep('vision-detail', '</b> 빨간색: 보행 경로 · 주황색: 차량 접근 영역</figcaption>', '</b>Raspberry Pi5에서 실행한 인식 화면과 실행 기록</figcaption>')
 
 # --- finished projects: past tense
-if VARIANT == 'control':
+if VARIANT != 'vision':
     rep('opencv', '<p class="deck">Raspberry Pi5에서 AI·OpenCV·CAD로 지그 위치와 부품 상태를 확인합니다</p>',
         '<p class="deck">ROS2 요청을 받아 지그 위치를 다시 재고, 저장한 동작을 그 위치에 맞춰 실행했습니다</p>')
 else:
@@ -172,13 +177,18 @@ if VARIANT == 'control':
     keep = ['profile', 'resume'] + ARM + ['robot', 'robot-system', 'plc', 'plc-detail']
     renumber('plc', '04', '03'); renumber('plc-detail', '04', '03')
     dropped = ['vision', 'thesis', 'travel']
-else:
+elif VARIANT == 'vision':
     keep = ['profile', 'resume'] + ARM + ['vision', 'vision-detail', 'thesis', 'thesis-results']
     for k, old, new in [('vision', '03', '02'), ('vision-detail', '03', '02'), ('thesis', '05', '03'), ('thesis-results', '05', '03')]:
         renumber(k, old, new)
+    dropped = ['plc', 'robot', 'travel']
+else:
+    # merged deck: 01 arm, 02 mobile robot, 03 walking aid, 04 PLC (knock research left out)
+    keep = ['profile', 'resume'] + ARM + ['robot', 'robot-system', 'vision', 'vision-detail', 'plc', 'plc-detail']
+    dropped = ['thesis', 'travel']
+if VARIANT == 'vision':
     rep('thesis', '8개의 피에조 센서로 수집합니다<br/>', '8개의 피에조 센서로 수집했습니다<br/>')
     rep('thesis', '노크 위치를 9개 구역으로 구분합니다</p>', '노크 위치를 9개 구역으로 구분했습니다</p>')
-    dropped = ['plc', 'robot', 'travel']
     # real-time detection screen on the overview; method and results on the second slide
     summary = re.search(r'<p class="summary">.*?</p>', A['thesis'], flags=re.S).group(0)
     role = re.search(r'<div class="role-block contribution">.*?</div>', A['thesis'], flags=re.S).group(0)
@@ -211,11 +221,14 @@ rep('plc', '공급·가공·분류·저장 공정을 연결했습니다<br/>여�
 def set_summary(k, paras):
     old = re.search(r'<p class="summary">.*?</p>', A[k], flags=re.S).group(0)
     A[k] = A[k].replace(old, '<div class="text-stack ov-stack">' + ''.join(f'<section><h3>{h}</h3><p>{t}</p></section>' for h, t in paras) + '</div>', 1)
-set_summary('opencv', [
+_ov = [
     ('프로젝트 개요', '로봇팔 2대가 지그 도착부터 조립, 완제품 하차까지 맡는 작업대를 만들었습니다<br/>정차 위치가 달라지고 부품이 서로 가려도 공정이 이어지게 했습니다'),
     ('핵심 기능', '카메라로 <strong>지그를 다시 측정해 동작 목표를 보정</strong>하고,<br/><strong>부품 종류와 안착 상태를 검사</strong>했습니다'),
-    ('제어 방식', '<strong>ROS2 Action</strong>으로 작업 요청을 받고,<br/>순기구학·역기구학으로 집게 목표와 관절값을 계산했습니다') if VARIANT == 'control' else
-    ('적용 모델', '지그·팔레트와 부품은 <strong>YOLO26 분할 모델</strong>과 설계 형상 맞춤으로 찾고,<br/>모델은 <strong>Raspberry Pi5</strong>에서 실행했습니다')])
+    ('제어 방식', '<strong>ROS2 Action</strong>으로 작업 요청을 받고,<br/>순기구학·역기구학으로 집게 목표와 관절값을 계산했습니다'),
+    ('적용 모델', '지그·팔레트와 부품은 <strong>YOLO26 분할 모델</strong>과 설계 형상 맞춤으로 찾고,<br/>모델은 <strong>Raspberry Pi5</strong>에서 실행했습니다')]
+# merged deck: control and model in one card, so the overview still fits one slide
+_both = ('제어·인식 방식', '<strong>ROS2 Action</strong> 요청을 받아 순기구학·역기구학으로 관절값 계산<br/>지그와 부품은 <strong>YOLO26 분할 모델</strong>과 설계 형상 맞춤으로 인식')
+set_summary('opencv', {'control': _ov[:3], 'vision': _ov[:2] + _ov[3:], 'physical': _ov[:2] + [_both]}[VARIANT])
 set_summary('robot', [
     ('프로젝트 개요', '이동체와 로봇팔을 결합한 물품 회수·운반 시연품을 만들었습니다<br/>앱으로 주행과 관절을 수동 조작하고, 저장한 동작을 재생하게 했습니다'),
     ('펌웨어·통신', '<strong>STM32F411과 FreeRTOS</strong>로 펌웨어를 작성하고,<br/>앱과는 Bluetooth로 <strong>16바이트 명령·응답</strong>을 주고받았습니다'),
@@ -287,8 +300,8 @@ other = ('vision.html', '비전형 보기') if VARIANT == 'control' else ('index
 a0 = '<div class="pdf-menu">'
 assert html.count(a0) == 1
 html = html.replace(a0, f'<a class="variant-switch" href="{other[0]}">{other[1]}</a>' + a0)
-tag = '제어형' if VARIANT == 'control' else '비전형'
-suffix = '' if VARIANT == 'control' else '-vision'
+tag = {'control': '제어형', 'vision': '비전형', 'physical': '피지컬AI형'}[VARIANT]
+suffix = {'control': '', 'vision': '-vision', 'physical': '-physical'}[VARIANT]
 for old_name, base in [('정승호_포트폴리오_슬라이드.pdf', 'slides'), ('정승호_포트폴리오_A4_2슬라이드.pdf', 'handout')]:
     assert html.count(old_name) == 1
     html = html.replace(old_name, old_name.replace('포트폴리오_', f'제출용_포트폴리오_{tag}_'))

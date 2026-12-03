@@ -295,18 +295,18 @@ html = head + '</section>'.join(out) + tail
 html = html.replace('<span id="mobile-count">01 / 19</span>', f'<span id="mobile-count">01 / {n:02d}</span>')
 for sec in dropped:
     html, c = re.subn(rf'<a aria-label="[^"]*" data-label="[^"]*" data-section="{sec}".*?</a>', '', html, flags=re.S); assert c == 1, sec
-# two submission versions: switch link in the header, per-version PDF names
-other = ('vision.html', '비전형 보기') if VARIANT == 'control' else ('index.html', '제어형 보기')
+# three submission versions: links to the other two in the header, per-version PDF names
+_pages = [('control', 'index.html', '제어형'), ('vision', 'vision.html', '비전형'), ('physical', 'physical.html', '피지컬AI형')]
 a0 = '<div class="pdf-menu">'
 assert html.count(a0) == 1
-html = html.replace(a0, f'<a class="variant-switch" href="{other[0]}">{other[1]}</a>' + a0)
+html = html.replace(a0, ''.join(f'<a class="variant-switch" href="{h}">{t}<span> 보기</span></a>' for v, h, t in _pages if v != VARIANT) + a0)
 tag = {'control': '제어형', 'vision': '비전형', 'physical': '피지컬AI형'}[VARIANT]
 suffix = {'control': '', 'vision': '-vision', 'physical': '-physical'}[VARIANT]
 for old_name, base in [('정승호_포트폴리오_슬라이드.pdf', 'slides'), ('정승호_포트폴리오_A4_2슬라이드.pdf', 'handout')]:
     assert html.count(old_name) == 1
     html = html.replace(old_name, old_name.replace('포트폴리오_', f'제출용_포트폴리오_{tag}_'))
     html, c = re.subn(rf'assets/pdf/{base}\.pdf\?v=[\w-]+', f'assets/pdf/{base}{suffix}.pdf?v=20261202', html); assert c == 1, base
-html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261207', html); assert c == 1
+html, c = re.subn(r'styles\.css\?v=[\w-]+', 'styles.css?v=20261208', html); assert c == 1
 html = html.replace('<title>정승호 | 포트폴리오</title>', f'<title>정승호 | 제출용 포트폴리오 · {tag}</title><meta content="noindex, nofollow" name="robots"/>')  # 검색 제외
 P.write_text(html, encoding='utf-8', newline=chr(10))
 print('slides', n, 'figures', fig)
